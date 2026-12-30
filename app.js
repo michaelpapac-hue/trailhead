@@ -127,7 +127,9 @@
       ${s.steps ? `<section class="sec"><h3>How to write your goals</h3><ol class="q">${s.steps.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
         <div><a class="btn" href="#goals">Set my goals</a></div></section>` : ''}
       ${s.ahead ? `<section class="sec"><h3>Looking ahead</h3><p>${esc(s.ahead)}</p></section>` : ''}
-      <section class="sec"><h3>Talk about it</h3><ol class="q">${s.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol></section>
+      <section class="sec"><h3>Talk about it</h3><p class="muted">Write your own answers. They save on their own.</p>
+        <ol class="q">${s.questions.map((q, i) => `<li><label for="a${i}" style="font-weight:400;font-size:16px">${esc(q)}
+          <textarea id="a${i}" data-q="${i}" maxlength="2000" style="min-height:70px" placeholder="My answer">${esc(((st.answers || {})[n] || {})[i] || '')}</textarea></label></li>`).join('')}</ol></section>
       <section class="outline" style="margin-top:20px"><div class="kick">${s.n === 7 ? 'Keep it going' : 'A practice to try'}</div><p>${esc(s.practice)}</p></section>
       <section class="sec"><label for="note">My notebook: one sentence on where I’d like to grow
         <textarea id="note" maxlength="500">${esc(st.notes[n] || '')}</textarea></label>
@@ -136,6 +138,17 @@
         <button class="btn" id="done" type="button" aria-pressed="${done}">${done ? 'Session done ✓' : 'Mark session done'}</button>
         ${LOCAL ? '' : `<a class="btn ghost" href="#basecamp/s${n}">Share to Basecamp</a>`}</section>`);
     for (const b of document.querySelectorAll('[data-ref]')) b.onclick = () => openVerse(b.dataset.ref, b);
+    for (const t of document.querySelectorAll('textarea[data-q]')) {
+      let timer = null, last = t.value;
+      const saveIt = async () => {
+        clearTimeout(timer);
+        if (t.value === last) return;
+        last = t.value;
+        try { await api('POST', `/api/study/${n}/answer`, { q: Number(t.dataset.q), text: t.value }); } catch (e) { toast(e.message); }
+      };
+      t.oninput = () => { clearTimeout(timer); timer = setTimeout(saveIt, 800); };
+      t.onblur = saveIt;
+    }
     document.getElementById('saveNote').onclick = async () => { await api('POST', `/api/study/${n}/note`, { text: document.getElementById('note').value }); toast('Saved'); };
     document.getElementById('done').onclick = async () => { await api('POST', `/api/study/${n}/done`, { done: !done }); toast(done ? 'Marked not done' : 'Nice work'); session(n); };
   }

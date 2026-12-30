@@ -116,7 +116,17 @@
       const fam = {};
       for (const u of store.users) fam[u.id] = Object.keys((store.study[u.id] || {}).done || {}).map(Number);
       const s = store.study[me.id] || { done: {}, notes: {} };
-      return ok({ done: s.done || {}, notes: s.notes || {}, family: fam });
+      return ok({ done: s.done || {}, notes: s.notes || {}, answers: s.answers || {}, family: fam });
+    }
+    if ((m = path.match(/^\/api\/study\/([1-7])\/answer$/)) && method === 'POST') {
+      const q = Math.floor(Number(body.q));
+      if (!(q >= 0 && q < 10)) return bad('Pick a question');
+      const s = store.study[me.id] || (store.study[me.id] = { done: {}, notes: {} });
+      const all = s.answers || (s.answers = {});
+      const mine = all[m[1]] || (all[m[1]] = {});
+      const t = text(body.text, 2000);
+      if (t) mine[q] = t; else delete mine[q];
+      return ok({ saved: true });
     }
     if ((m = path.match(/^\/api\/study\/([1-7])\/(done|note)$/)) && method === 'POST') {
       const n = m[1];
